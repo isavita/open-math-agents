@@ -7,9 +7,9 @@ open Filter
 
 theorem OMA.solution : type_of% @Mahler32.mahler_conjecture.variants.consequence := by
   intro h x hx
-  let f (y : ℝ) (n : ℕ) := Int.fract (y * (3 / 2 : ℝ) ^ n)
-  have lo (y : ℝ) : ∀ᶠ n in atTop, 0 ≤ f y n := .of_forall fun _ ↦ Int.fract_nonneg _
-  have hi (y : ℝ) : IsBoundedUnder (· ≤ ·) atTop (f y) :=
+  let f y n := Int.fract (y * (3 / 2 : ℝ) ^ n)
+  have lo y : ∀ᶠ n in atTop, 0 ≤ f y n := by simp [f]
+  have hi y : IsBoundedUnder (· ≤ ·) atTop (f y) :=
     isBoundedUnder_of ⟨1, fun _ ↦ (Int.fract_lt_one _).le⟩
   apply h.not_ge
   refine le_trans (csInf_le ⟨0, ?_⟩ ⟨x, hx.1, rfl⟩) ?_
