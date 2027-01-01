@@ -6,6 +6,12 @@ import Mathlib
 
 def vsem (k : ℕ) : ℕ := Nat.fib k * 106276436867 + Nat.fib (k + 1) * 35256392432
 
+private lemma vsem_add (x j : ℕ) :
+    vsem (x + j + 1) = Nat.fib j * vsem x + Nat.fib (j + 1) * vsem (x + 1) := by
+  unfold vsem
+  rw [Nat.fib_add x j, show x + j + 1 + 1 = x + 1 + j + 1 by ring, Nat.fib_add (x + 1) j]
+  ring
+
 lemma vsem_step (p j r q : ℕ) (h1 : p ∣ vsem r) (h2 : p ∣ Nat.fib (j + 1)) :
     p ∣ vsem (r + (j + 1) * q) := by
   induction q with
@@ -13,11 +19,7 @@ lemma vsem_step (p j r q : ℕ) (h1 : p ∣ vsem r) (h2 : p ∣ Nat.fib (j + 1))
   | succ q ih =>
     rw [show r + (j + 1) * (q + 1) = r + (j + 1) * q + j + 1 by ring]
     generalize r + (j + 1) * q = x at ih ⊢
-    have e : vsem (x + j + 1) = Nat.fib j * vsem x + Nat.fib (j + 1) * vsem (x + 1) := by
-      unfold vsem
-      rw [Nat.fib_add x j, show x + j + 1 + 1 = x + 1 + j + 1 by ring, Nat.fib_add (x + 1) j]
-      ring
-    rw [e]
+    rw [vsem_add x j]
     exact dvd_add (ih.mul_left _) (h2.mul_right _)
 
 private def classes : Fin 17 → ℕ × ℕ × ℕ :=
@@ -57,11 +59,8 @@ lemma vsem_coprime (k : ℕ) : Nat.Coprime (vsem k) (vsem (k + 1)) := by
     norm_num
   | succ k ih =>
     have h : vsem (k + 1 + 1) = vsem k + vsem (k + 1) := by
-      have a : Nat.fib (k + 1 + 1) = Nat.fib k + Nat.fib (k + 1) := Nat.fib_add_two
-      have b : Nat.fib (k + 1 + 1 + 1) = Nat.fib (k + 1) + Nat.fib (k + 1 + 1) := Nat.fib_add_two
-      unfold vsem
-      rw [b, a]
-      ring
+      rw [vsem_add k 1]
+      norm_num
     rw [h, Nat.coprime_add_self_right]
     exact ih.symm
 
@@ -81,15 +80,9 @@ lemma vsem_floor :
   constructor <;> linarith
 
 lemma vsem_entry (c : ℕ) : OMA.S_oeis_a360377.entry (vsem 52 + 1) c = vsem (c + 54) := by
-  have a : Nat.fib (c + 54) = Nat.fib (c + 1) * Nat.fib 52 + Nat.fib (c + 2) * Nat.fib 53 :=
-    Nat.fib_add (c + 1) 52
-  have b : Nat.fib (c + 54 + 1) = Nat.fib (c + 1) * Nat.fib 53 + Nat.fib (c + 2) * Nat.fib 54 :=
-    Nat.fib_add (c + 1) 53
   unfold OMA.S_oeis_a360377.entry
   rw [vsem_floor, Nat.add_sub_cancel]
-  unfold vsem
-  rw [a, b]
-  simp only [Nat.reduceAdd]
+  rw [show c + 54 = 52 + (c + 1) + 1 by ring, vsem_add 52 (c + 1)]
   ring
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a360377.main) := by
